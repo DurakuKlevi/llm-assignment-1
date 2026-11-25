@@ -47,7 +47,27 @@ class Attention(nn.Module):
         cos/sin contain positions up to the configured maximum context.
         See assignment.md for exact shapes, scaling and mask direction.
         """
-        raise NotImplementedError("TODO 1: Attention.forward")
+        B, T, C = x.shape
+        q, k, v = self.qkv(x).chunk(3, dim=-1)
+        H = self.heads
+        D = C // H
+
+        q = q.reshape(B, T, H, D).transpose(1, 2)
+        k = k.reshape(B, T, H, D).transpose(1, 2)
+        v = v.reshape(B, T, H, D).transpose(1, 2)
+
+        q = rotate(q, cos[:T], sin[:T])
+        k = rotate(k, cos[:T], sin[:T])
+
+        scores = (q @ k.transpose(-2, -1)) / math.sqrt(D)
+
+        future = torch.ones((T, T), dtype=torch.bool, device=x.device).triu(diagonal=1)
+        scores = scores.masked_fill(future, float("-inf"))
+        weights = scores.float().softmax(dim=-1).to(v.dtype)
+        
+        attended = weights @ v
+        merged = attended.transpose(1, 2).reshape(B, T, C)
+        return self.out(merged)
 
 
 class Block(nn.Module):
@@ -68,7 +88,14 @@ class Block(nn.Module):
         Use self.activation to select silu (baseline) or gelu (easy variant).
         See assignment.md for the gated feed-forward equation.
         """
-        raise NotImplementedError("TODO 2: Block.forward")
+        normalized = self.attn_norm(x)
+        attention_output = self.attn(normalized, cos, sin)
+        x = x + attention_output
+        
+        h = self.ffn_norm(x)
+        activation = F.silu if self.activation == "silu" else F.gelu
+        gated = activation(self.gate(h)) * self.up(h)
+        return x + self.down(gated)
 
 
 class GPT(nn.Module):
@@ -100,7 +127,26 @@ class GPT(nn.Module):
         Use the blocks, final RMSNorm and tied embedding/output weights.
         The caller already shifts the targets; do not shift them again.
         """
-        raise NotImplementedError("TODO 3: GPT.forward")
+        if ids.ndim != 2:
+            raise ValueError("ids must have shape [B, T]")
+        if not 1 <= ids.shape[1] <= self.config.context:
+            raise ValueError("token sequence length is outside the model context")
+
+        x = self.embedding(ids)
+        for block in self.blocks:
+            x = block(x, self.cos, self.sin)
+        x = self.norm(x)
+
+        logits = F.linear(x, self.embedding.weight)
+        if targets is None:
+            return logits, None
+
+        loss = F.cross_entropy(
+            logits.float().reshape(-1, self.config.vocab_size),
+            targets.reshape(-1),
+            ignore_index=-100,
+        )
+        return logits, loss
 
     @torch.no_grad()
     def generate(self, ids, count, temperature=0.8, top_k=40, stop=None):

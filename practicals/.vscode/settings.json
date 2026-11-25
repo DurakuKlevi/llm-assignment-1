@@ -1,0 +1,3 @@
+{
+  "python.analysis.extraPaths": ["./assignment1/code"]
+}

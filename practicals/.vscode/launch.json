@@ -1,0 +1,122 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+  "name": "Run all assignment tests",
+  "type": "debugpy",
+  "request": "launch",
+  "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "module": "pytest",
+  "cwd": "${workspaceFolder}",
+  "args": ["assignment1/tests", "-q"],
+  "console": "internalConsole"
+},
+    {
+      "name": "Check fixed batch",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "program": "${workspaceFolder}/assignment1/code/check_fixed_batch.py",
+      "cwd": "${workspaceFolder}",
+  "args": [],
+      "console": "internalConsole"
+    },
+    {
+  "name": "Train laptop baseline",
+  "type": "debugpy",
+  "request": "launch",
+  "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "program": "${workspaceFolder}/assignment1/code/train.py",
+  "cwd": "${workspaceFolder}",
+  "args": [
+    "--config", "assignment1/configs/laptop.json",
+    "--data", "data/a1/laptop",
+    "--out", "runs/laptop-baseline",
+    "--device", "cpu"
+  ],
+  "console": "internalConsole"
+},
+{
+  "name": "Generate laptop baseline text",
+  "type": "debugpy",
+  "request": "launch",
+  "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "program": "${workspaceFolder}/runs/laptop-baseline/source/tools.py",
+  "cwd": "${workspaceFolder}",
+  "args": [
+    "generate", "runs/laptop-baseline/best.pt",
+    "--prompt", "The purpose of a library is",
+    "--tokens", "40",
+    "--seed", "0",
+    "--device", "cpu"
+  ],
+  "console": "internalConsole"
+},
+{
+  "name": "Train laptop GELU",
+  "type": "debugpy",
+  "request": "launch",
+  "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "program": "${workspaceFolder}/assignment1/code/train.py",
+  "cwd": "${workspaceFolder}",
+ "args": [
+  "--config", "assignment1/configs/laptop.json",
+  "--data", "data/a1/laptop",
+  "--out", "runs/laptop-gelu",
+  "--device", "cpu",
+  "--activation", "gelu"
+],
+  "console": "internalConsole"
+},
+{
+  "name": "Generate laptop GELU text",
+  "type": "debugpy",
+  "request": "launch",
+  "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "program": "${workspaceFolder}/runs/laptop-gelu/source/tools.py",
+  "cwd": "${workspaceFolder}",
+  "args": [
+    "generate", "runs/laptop-gelu/best.pt",
+    "--prompt", "The purpose of a library is",
+    "--tokens", "40",
+    "--seed", "0",
+    "--device", "cpu"
+  ],
+  "console": "internalConsole"
+},
+{
+  "name": "Plot laptop comparison",
+  "type": "debugpy",
+  "request": "launch",
+  "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "program": "${workspaceFolder}/assignment1/code/tools.py",
+  "cwd": "${workspaceFolder}",
+  "args": [
+    "plot-runs",
+    "runs/laptop-baseline",
+    "runs/laptop-gelu",
+    "--out", "runs/laptop-comparison.png"
+  ],
+  "console": "internalConsole"
+},
+
+{
+  "name": "Prepare full dataset",
+  "type": "debugpy",
+  "request": "launch",
+  "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "program": "${workspaceFolder}/assignment1/code/tools.py",
+  "cwd": "${workspaceFolder}",
+  "args": [
+    "prepare",
+    "--input", "data/a1/splits/train.txt",
+    "--val-input", "data/a1/splits/val.txt",
+    "--out", "data/a1/final",
+    "--tokenizer", "data/a1/tokenizer/tokenizer.json"
+  ],
+  "console": "internalConsole"
+}
+
+    
+  ]
+}
