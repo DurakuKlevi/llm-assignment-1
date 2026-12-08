@@ -22,6 +22,76 @@
       "console": "internalConsole"
     },
     {
+      "name": "Check CPU environment",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "pythonArgs": ["-B"],
+      "program": "${workspaceFolder}/assignment1/local_checks.py",
+      "cwd": "${workspaceFolder}",
+      "args": ["cpu"],
+      "console": "internalConsole"
+    },
+    {
+      "name": "Inspect saved tokenizer",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "pythonArgs": ["-B", "-X", "utf8"],
+      "program": "${workspaceFolder}/assignment1/code/tools.py",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "tokenize",
+        "--tokenizer", "runs/laptop-baseline/tokenizer.json",
+        "--text", "A small bird landed."
+      ],
+      "console": "internalConsole"
+    },
+    {
+      "name": "Audit prepared datasets",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "pythonArgs": ["-B"],
+      "program": "${workspaceFolder}/assignment1/local_checks.py",
+      "cwd": "${workspaceFolder}",
+      "args": ["data"],
+      "console": "internalConsole"
+    },
+    {
+      "name": "Audit saved laptop runs",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "pythonArgs": ["-B"],
+      "program": "${workspaceFolder}/assignment1/local_checks.py",
+      "cwd": "${workspaceFolder}",
+      "args": ["runs"],
+      "console": "internalConsole"
+    },
+    {
+      "name": "Replay causal-mask bug",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "pythonArgs": ["-B"],
+      "program": "${workspaceFolder}/assignment1/local_checks.py",
+      "cwd": "${workspaceFolder}",
+      "args": ["mask-bug"],
+      "console": "internalConsole"
+    },
+    {
+      "name": "Defence: tiny CPU optimizer update",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "pythonArgs": ["-B"],
+      "program": "${workspaceFolder}/assignment1/local_checks.py",
+      "cwd": "${workspaceFolder}",
+      "args": ["tiny-update"],
+      "console": "internalConsole"
+    },
+    {
   "name": "Train laptop baseline",
   "type": "debugpy",
   "request": "launch",
@@ -32,6 +102,7 @@
     "--config", "assignment1/configs/laptop.json",
     "--data", "data/a1/laptop",
     "--out", "runs/laptop-baseline",
+    "--unique-out",
     "--device", "cpu"
   ],
   "console": "internalConsole"
@@ -41,12 +112,13 @@
   "type": "debugpy",
   "request": "launch",
   "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "pythonArgs": ["-B", "-X", "utf8"],
   "program": "${workspaceFolder}/runs/laptop-baseline/source/tools.py",
   "cwd": "${workspaceFolder}",
   "args": [
     "generate", "runs/laptop-baseline/best.pt",
     "--prompt", "The purpose of a library is",
-    "--tokens", "40",
+    "--tokens", "12",
     "--seed", "0",
     "--device", "cpu"
   ],
@@ -63,6 +135,7 @@
   "--config", "assignment1/configs/laptop.json",
   "--data", "data/a1/laptop",
   "--out", "runs/laptop-gelu",
+  "--unique-out",
   "--device", "cpu",
   "--activation", "gelu"
 ],
@@ -73,12 +146,13 @@
   "type": "debugpy",
   "request": "launch",
   "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "pythonArgs": ["-B", "-X", "utf8"],
   "program": "${workspaceFolder}/runs/laptop-gelu/source/tools.py",
   "cwd": "${workspaceFolder}",
   "args": [
     "generate", "runs/laptop-gelu/best.pt",
     "--prompt", "The purpose of a library is",
-    "--tokens", "40",
+    "--tokens", "12",
     "--seed", "0",
     "--device", "cpu"
   ],
@@ -95,7 +169,7 @@
     "plot-runs",
     "runs/laptop-baseline",
     "runs/laptop-gelu",
-    "--out", "runs/laptop-comparison.png"
+    "--out", "runs/laptop-comparison-repro.png"
   ],
   "console": "internalConsole"
 },
@@ -111,12 +185,20 @@
     "prepare",
     "--input", "data/a1/splits/train.txt",
     "--val-input", "data/a1/splits/val.txt",
-    "--out", "data/a1/final",
+    "--out", "${input:assignment1FullDataOut}",
     "--tokenizer", "data/a1/tokenizer/tokenizer.json"
   ],
   "console": "internalConsole"
 }
 
     
+  ],
+  "inputs": [
+    {
+      "id": "assignment1FullDataOut",
+      "type": "promptString",
+      "description": "New output directory for the full dataset",
+      "default": "data/a1/final-repro"
+    }
   ]
 }

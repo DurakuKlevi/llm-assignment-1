@@ -13,6 +13,10 @@
 
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
+if [[ ! -x .venv/bin/python ]]; then
+    printf '%s\n' 'Missing .venv/bin/python. Create the GSC1 environment from practicals/ using setup.md.' >&2
+    exit 1
+fi
 export UV_CACHE_DIR="/cl_tmp/$USER/llm-course/cache/uv"
 export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 

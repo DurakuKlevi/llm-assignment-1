@@ -17,6 +17,10 @@ RAW_TEXT="${1:?Usage: sbatch assignment1/prepare.sbatch RAW_TEXT NEW_DATA_DIR VA
 DATA_DIR="${2:?Provide a new data directory}"
 VAL_FRACTION="${3:?Provide the validation fraction (between 0 and 1)}"
 SPLIT_SEED="${4:?Provide the integer split seed}"
+if [[ ! -x .venv/bin/python ]]; then
+    printf '%s\n' 'Missing .venv/bin/python. Create the GSC1 environment from practicals/ using setup.md.' >&2
+    exit 1
+fi
 if [ -e "$DATA_DIR" ]; then
     printf 'Output already exists: %s\n' "$DATA_DIR" >&2
     exit 1

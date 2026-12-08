@@ -19,6 +19,18 @@ export PATH="$HOME/.local/bin:$PATH"
 DATA_DIR="${1:?Usage: sbatch [allocation options] assignment1/train.sbatch DATA_DIR RUN_DIR [trainer options]}"
 RUN_DIR="${2:?Provide a new output directory}"
 shift 2
+if [[ ! -x .venv/bin/python ]]; then
+    printf '%s\n' 'Missing .venv/bin/python. Create the GSC1 environment from practicals/ using setup.md.' >&2
+    exit 1
+fi
+if ! command -v uv >/dev/null; then
+    printf '%s\n' 'Missing uv on PATH. Install uv on GSC1 using setup.md.' >&2
+    exit 1
+fi
+if [[ ! -f "$DATA_DIR/meta.json" ]]; then
+    printf 'Missing prepared data: %s/meta.json\n' "$DATA_DIR" >&2
+    exit 1
+fi
 nvidia-smi
 .venv/bin/python assignment1/code/train.py --data "$DATA_DIR" --out "$RUN_DIR" \
     --config assignment1/configs/final.json --device cuda --precision float32 \

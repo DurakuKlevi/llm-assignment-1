@@ -125,8 +125,9 @@ def run_training(args, make_targets, train_step):
 def _run_training(args, make_targets, train_step, tracker):
     torch.set_num_threads(args.threads)
     device = select_device(args.device)
-    out = Path(args.out)
-    if out.exists():
+    requested_out = out = Path(args.out)
+    unique_out = getattr(args, "unique_out", False)
+    if out.exists() and not unique_out:
         raise FileExistsError(f"Refusing to replace {out}; choose a new --out directory")
     config = {key: getattr(args, key) if getattr(args, key) is not None else default
               for key, default in DEFAULTS.items()}
@@ -153,7 +154,16 @@ def _run_training(args, make_targets, train_step, tracker):
     ], lr=config["lr"], betas=(0.9, 0.95))
     generator = torch.Generator().manual_seed(config["seed"])
     step, best = 0, float("inf")
-    out.mkdir(parents=True)
+    run_number = 1
+    while True:
+        try:
+            out.mkdir(parents=True)
+            break
+        except FileExistsError:
+            if not unique_out or not requested_out.name or not (out.exists() or out.is_symlink()):
+                raise
+            run_number += 1
+            out = requested_out.with_name(f"{requested_out.name}-{run_number}")
     (out / "source").mkdir()
     code = Path(__file__).resolve().parents[1]
     for name in source_fingerprints(code):
@@ -162,7 +172,7 @@ def _run_training(args, make_targets, train_step, tracker):
         shutil.copy2(code / name, target)
     shutil.copy2(Path(config["data"]) / "tokenizer.json", out / "tokenizer.json")
     shutil.copy2(Path(config["data"]) / "meta.json", out / "data-meta.json")
-    environment = subprocess.run(["uv", "pip", "freeze", "--python", os.sys.executable],
+    environment = subprocess.run(["uv", "--no-cache", "pip", "freeze", "--python", os.sys.executable],
                                  check=True, text=True, capture_output=True).stdout
     (out / "environment.txt").write_text(environment)
     saved_source_hashes = source_fingerprints(out / "source")
@@ -176,7 +186,8 @@ def _run_training(args, make_targets, train_step, tracker):
     start = time.perf_counter()
     tokens_per_step = config["batch_size"] * config["context"]
     print(json.dumps({"parameters": sum(p.numel() for p in model.parameters()),
-                      "device": str(device), "precision": precision, "start_step": step}), flush=True)
+                      "device": str(device), "precision": precision, "start_step": step,
+                      "out": str(out)}), flush=True)
 
     def report(train_loss, grad_norm=None):
         nonlocal best
@@ -228,6 +239,8 @@ def parser():
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--config", type=Path, help="JSON defaults; explicit CLI options override them")
     result.add_argument("--out", required=True, type=Path)
+    result.add_argument("--unique-out", action="store_true",
+                        help="Append a numbered suffix if --out already exists")
     result.add_argument("--data", required=True, type=Path)
     result.add_argument("--device", choices=("auto", "cpu", "cuda", "mps"), default="auto")
     result.add_argument("--precision", choices=("float32", "bfloat16"))
